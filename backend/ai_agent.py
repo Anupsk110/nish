@@ -8,13 +8,37 @@ api_key = os.getenv("GEMINI_API_KEY")
 if api_key:
     genai.configure(api_key=api_key)
 
-# Initialize the model
-# We use gemini-1.5-pro or gemini-2.0-flash depending on availability, defaulting to a stable one
-model = genai.GenerativeModel('gemini-1.5-pro')
+# Model selection (can be overridden via env var)
+# If the model name is invalid for your API version, set GEMINI_MODEL to a supported name.
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-1.0")
+
+try:
+    model = genai.GenerativeModel(GEMINI_MODEL)
+except Exception as e:
+    model = None
+    print(f"Failed to initialize Gemini model '{GEMINI_MODEL}': {e}")
 
 from typing import Optional
 
 def generate_insights(schema: dict, user_query: str, chat_history: Optional[list] = None) -> dict:
+    if not api_key:
+        # This is commonly caused by not setting GEMINI_API_KEY in your .env or environment.
+        return {
+            "sql_query": None,
+            "chart_type": "none",
+            "explanation": "GEMINI_API_KEY is not set. Please add it to your environment (e.g., in a .env file) and restart the server."
+        }
+
+    if not model:
+        return {
+            "sql_query": None,
+            "chart_type": "none",
+            "explanation": (
+                f"Could not initialize Gemini model '{GEMINI_MODEL}'. "
+                "Set GEMINI_MODEL to a supported model name for your API version (e.g., gemini-1.0)."
+            )
+        }
+
     prompt = f"""
     You are an expert Data Analyst AI for a CXO dashboard.
     
@@ -49,6 +73,6 @@ def generate_insights(schema: dict, user_query: str, chat_history: Optional[list
         print(f"Error calling Gemini: {e}")
         return {
             "sql_query": None,
-            "chart_type": "table",
-            "explanation": "I encountered an error processing your query. Please clarify or try again."
+            "chart_type": "none",
+            "explanation": f"I encountered an error processing your query: {str(e)}"
         }

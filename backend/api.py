@@ -1,7 +1,7 @@
 from fastapi import APIRouter, UploadFile, File, HTTPException
 import pandas as pd
 import io
-from database import save_csv_to_db, execute_query
+from backend.database import save_csv_to_db, execute_query
 from pydantic import BaseModel
 
 router = APIRouter()
@@ -45,7 +45,7 @@ async def upload_csv(file: UploadFile = File(...)):
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))
 
-from ai_agent import generate_insights
+from backend.ai_agent import generate_insights
 
 @router.post("/query")
 async def process_query(req: QueryRequest):

@@ -3,4 +3,5 @@ uvicorn
 pandas
 sqlalchemy
 python-dotenv
+python-multipart
 google-generativeai
